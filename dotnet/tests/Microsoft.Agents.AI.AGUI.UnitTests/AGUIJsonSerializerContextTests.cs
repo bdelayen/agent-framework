@@ -1017,6 +1017,41 @@ public sealed class AGUIJsonSerializerContextTests
     }
 
     [Fact]
+    public void ToolCallStartEvent_Serialization_DoesNotIncludeParentMessageId_WhenNull()
+    {
+        // Arrange
+        var originalEvent = new ToolCallStartEvent
+        {
+            ParentMessageId = null,
+            ToolCallId = "call_123",
+            ToolCallName = "GetWeather"
+        };
+
+        // Act
+        string json = JsonSerializer.Serialize(originalEvent, AGUIJsonSerializerContext.Default.ToolCallStartEvent);
+
+        // Assert
+        using var doc = JsonDocument.Parse(json);
+        var root = doc.RootElement;
+        Assert.Equal(JsonValueKind.Object, root.ValueKind);
+
+        Assert.False(root.TryGetProperty("parentMessageId", out _), "Serialized JSON must not contain 'parentMessageId' when it has a null value.");
+        Assert.False(root.TryGetProperty("ParentMessageId", out _), "Serialized JSON must not contain 'parentMessageId' when it has a null value.");
+
+        // Verify result content can be deserialized
+        var deserialized = JsonSerializer.Deserialize(
+            json,
+            AGUIJsonSerializerContext.Default.ToolCallStartEvent
+        );
+
+        Assert.NotNull(deserialized);
+        Assert.Null(deserialized.ParentMessageId);
+        Assert.Equal("call_123", deserialized.ToolCallId);
+        Assert.Equal("GetWeather", deserialized.ToolCallName);
+        Assert.Equal(AGUIEventTypes.ToolCallStart, deserialized.Type);
+    }
+
+    [Fact]
     public void ToolCallArgsEvent_SerializesAndDeserializes_Correctly()
     {
         // Arrange
